@@ -40,4 +40,6 @@ static_assert(sizeof(Node) == INTS_PER_NODE * sizeof(int),
 // Node 1..N-2 point to the next empty node, and Node N-1 points to -1.
 void CreateIndexFile(std::string filename, int numberOfRecords);
 
+int SearchARecord(std::string filename, int RecordID);
+
 #endif // BTREE_INDEX_H
