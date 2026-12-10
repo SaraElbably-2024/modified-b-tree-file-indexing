@@ -41,5 +41,6 @@ static_assert(sizeof(Node) == INTS_PER_NODE * sizeof(int),
 void CreateIndexFile(std::string filename, int numberOfRecords);
 
 int SearchARecord(std::string filename, int RecordID);
+int InsertNewRecordAtIndex(std::string filename, int Key, int ByteOffset);
 
 #endif // BTREE_INDEX_H
