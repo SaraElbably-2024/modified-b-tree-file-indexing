@@ -1,22 +1,23 @@
 #include "BTreeIndex.h"
+#include "Split.h"
 #include <fstream>
 #include <string>
 #include <vector>
 using namespace std;
 
-static bool readNode(fstream& file, int nodeIndex, Node& node) {
+bool readNode(fstream& file, int nodeIndex, Node& node) {
     file.seekg(static_cast<streamoff>(nodeIndex) * sizeof(Node), ios::beg);
     file.read(reinterpret_cast<char*>(&node), sizeof(Node));
     return file.good();
 }
-static bool writeNode(fstream& file, int nodeIndex, const Node& node) {
+bool writeNode(fstream& file, int nodeIndex, const Node& node) {
     file.seekp(static_cast<streamoff>(nodeIndex) * sizeof(Node), ios::beg);
     file.write(reinterpret_cast<const char*>(&node), sizeof(Node));
     file.flush();
     return file.good();
 }
 
-static int countEntries(const Node& node) {
+int countEntries(const Node& node) {
     int count = 0;
     while (count < MAX_KEYS_PER_NODE && node.entries[count].key != -1) {
         count++;
@@ -72,7 +73,8 @@ int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset) {
 
     int count = countEntries(node);
     if (count == MAX_KEYS_PER_NODE) {
-        return -1;
+        // Member 5: attempt sibling redistribution here before splitting
+        return splitAndInsert(file, nodeIndex, Key, ByteOffset, path);
     }
     int pos = count;
     while (pos > 0 && node.entries[pos - 1].key > Key) {
