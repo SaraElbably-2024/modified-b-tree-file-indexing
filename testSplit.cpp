@@ -201,13 +201,14 @@ int main() {
     cout << "[PASS] Test 5: Full parent & root split matches PDF Page 9 (all 10 nodes)." << endl;
 
     // =========================================================================
-    // Test 6: 3-Level Cascading Split of Non-Root Parent + New Max Propagation
+    // Test 6: 3-Level Leaf Redistribution with Sibling + New Max Propagation
     // =========================================================================
-    cout << "\n=== Test 6: 3-Level Cascading Non-Root Parent Split + New Max ===" << endl;
+    cout << "\n=== Test 6: 3-Level Leaf Redistribution + New Max ===" << endl;
     remove(TEST_FILE.c_str());
     CreateIndexFile(TEST_FILE, 12);
     // Root (1) -> [(10, 2), (60, 3)]
     // Internal (3) is FULL: [(20, 5), (30, 6), (40, 7), (50, 8), (60, 9)]
+    // Leaf (8) has 1 entry: [50] (space available for redistribution)
     // Leaf (9) is FULL: [52, 54, 56, 58, 60]
     // Free list: 0 -> 10 -> 11 -> -1
     writeRow(TEST_FILE, 0, {-1, 10});
@@ -231,18 +232,18 @@ int main() {
     records.push_back({100, 1000});
     printAllNodes(TEST_FILE, 12, "After Insert(100, 1000)");
 
-    // Leaf 9 splits into 9 ([52,54,56], max 56) and 10 ([58,60,100], max 100)
-    // Internal 3 splits into 3 ([(20,5),(30,6),(40,7)], max 40) and 11 ([(50,8),(56,9),(100,10)], max 100)
-    // Root 1 updates to [(10,2), (40,3), (100,11)]
-    assert(insertedNode == 10);
-    assert(readRow(TEST_FILE, 0) == makeRow({-1, -1}));
-    assert(readRow(TEST_FILE, 1) == makeRow({1, 10, 2, 40, 3, 100, 11}));
-    assert(readRow(TEST_FILE, 3) == makeRow({1, 20, 5, 30, 6, 40, 7}));
-    assert(readRow(TEST_FILE, 9) == makeRow({0, 52, 520, 54, 540, 56, 560}));
-    assert(readRow(TEST_FILE, 10) == makeRow({0, 58, 580, 60, 600, 100, 1000}));
-    assert(readRow(TEST_FILE, 11) == makeRow({1, 50, 8, 56, 9, 100, 10}));
+    // Leaf 9 redistributes with left sibling Leaf 8 (no split, Node 0 stays at 10):
+    // Leaf 8 -> [50, 52, 54] (max 54), Leaf 9 -> [56, 58, 60, 100] (max 100)
+    // Internal 3 updates to [(20,5), (30,6), (40,7), (54,8), (100,9)]
+    // Root 1 updates to [(10,2), (100,3)]
+    assert(insertedNode == 9);
+    assert(readRow(TEST_FILE, 0) == makeRow({-1, 10}));
+    assert(readRow(TEST_FILE, 1) == makeRow({1, 10, 2, 100, 3}));
+    assert(readRow(TEST_FILE, 3) == makeRow({1, 20, 5, 30, 6, 40, 7, 54, 8, 100, 9}));
+    assert(readRow(TEST_FILE, 8) == makeRow({0, 50, 500, 52, 520, 54, 540}));
+    assert(readRow(TEST_FILE, 9) == makeRow({0, 56, 560, 58, 580, 60, 600, 100, 1000}));
     verifyAllSearchable(TEST_FILE, records);
-    cout << "[PASS] Test 6: 3-level cascading non-root split & new max propagation." << endl;
+    cout << "[PASS] Test 6: 3-level leaf redistribution & new max propagation." << endl;
 
     // =========================================================================
     // Test 7: Insufficient Free Nodes Fails Cleanly (File Untouched)

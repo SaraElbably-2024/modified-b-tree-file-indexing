@@ -91,10 +91,13 @@ int main() {
     assert(readAll().size() == 110);
     pass("Test 7: changes are on disk and the file size is unchanged");
 
-    vector<int> before = readAll();
-    assert(InsertNewRecordAtIndex(F, 19, 84) == -1);
-    assert(readAll() == before);
-    pass("Test 8a: full root leaf returns -1, file untouched");
+    assert(InsertNewRecordAtIndex(F, 19, 84) == 3);
+    assert(row(0) == full({-1, 4}));
+    assert(row(1) == full({1, 10, 2, 24, 3}));
+    assert(row(2) == full({0, 3, 12, 7, 24, 10, 48}));
+    assert(row(3) == full({0, 14, 72, 19, 84, 24, 60}));
+    assert(SearchARecord(F, 19) == 84);
+    pass("Test 8a: full root leaf splits into nodes 2 and 3 (matches PDF page 2)");
 
     // PDF page 2 tree, then the four insertions of pages 2-3
     fresh();
@@ -114,10 +117,13 @@ int main() {
     assert(SearchARecord(F, 1) == 120);
     pass("Two levels: matches PDF page 3, parent key 24 -> 30");
 
-    before = readAll();
-    assert(InsertNewRecordAtIndex(F, 40, 400) == -1);
-    assert(readAll() == before);
-    pass("Test 8b: full child leaf returns -1, parent key not changed");
+    assert(InsertNewRecordAtIndex(F, 40, 400) == 4);
+    assert(row(0) == full({-1, 5}));
+    assert(row(1) == full({1, 10, 2, 19, 3, 40, 4}));
+    assert(row(3) == full({0, 14, 72, 15, 108, 19, 84}));
+    assert(row(4) == full({0, 24, 60, 30, 96, 40, 400}));
+    assert(SearchARecord(F, 40) == 400);
+    pass("Test 8b: full child leaf splits when sibling is also full");
 
     // PDF page 5: state before and after inserting 4
     setRow(0, {-1, 5});
@@ -142,7 +148,7 @@ int main() {
     pass("Three levels: new maximum updated on the whole path");
 
     fresh();
-    before = readAll();
+    vector<int> before = readAll();
     assert(InsertNewRecordAtIndex(F, -1, 5) == -1);
     assert(InsertNewRecordAtIndex("missing.dat", 1, 5) == -1);
     assert(readAll() == before);

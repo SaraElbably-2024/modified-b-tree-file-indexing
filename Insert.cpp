@@ -1,4 +1,5 @@
 #include "BTreeIndex.h"
+#include "Redistribute.h"
 #include "Split.h"
 #include <fstream>
 #include <string>
@@ -73,7 +74,11 @@ int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset) {
 
     int count = countEntries(node);
     if (count == MAX_KEYS_PER_NODE) {
-        // Member 5: attempt sibling redistribution here before splitting
+        // Member 5: attempt sibling redistribution before splitting
+        int redistributedNode = redistributeAndInsert(file, nodeIndex, Key, ByteOffset, path);
+        if (redistributedNode != -1) {
+            return redistributedNode;
+        }
         return splitAndInsert(file, nodeIndex, Key, ByteOffset, path);
     }
     int pos = count;

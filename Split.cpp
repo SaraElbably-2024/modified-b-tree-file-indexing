@@ -13,54 +13,6 @@ static Node makeBlankNode(int status) {
     return node;
 }
 
-bool hasEnoughFreeNodes(fstream& file, int needed) {
-    if (needed <= 0) {
-        return true;
-    }
-
-    Node current;
-    if (!readNode(file, 0, current)) {
-        return false;
-    }
-
-    int nextIdx = current.entries[0].key;
-    for (int i = 0; i < needed; i++) {
-        if (nextIdx < 1) {
-            return false;
-        }
-        if (!readNode(file, nextIdx, current) || current.status != NODE_EMPTY) {
-            return false;
-        }
-        nextIdx = current.entries[0].key;
-    }
-    return true;
-}
-
-int allocateFreeNode(fstream& file) {
-    Node header;
-    if (!readNode(file, 0, header)) {
-        return -1;
-    }
-
-    int freeIndex = header.entries[0].key;
-    if (freeIndex < 1) {
-        return -1;
-    }
-
-    Node freeNode;
-    if (!readNode(file, freeIndex, freeNode) || freeNode.status != NODE_EMPTY) {
-        return -1;
-    }
-
-    // Pop freeIndex from the head of Node 0's free-node linked list
-    header.entries[0].key = freeNode.entries[0].key;
-    if (!writeNode(file, 0, header)) {
-        return -1;
-    }
-
-    return freeIndex;
-}
-
 // Counts how many free nodes are needed before modifying the file,
 // so a lack of space fails cleanly without leaving partial splits on disk.
 static int countFreeNodesNeeded(fstream& file, int leafIndex, const vector<int>& path) {
