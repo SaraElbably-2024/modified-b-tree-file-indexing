@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++17" />
   <img src="https://img.shields.io/badge/Storage-Binary%20File%20I%2FO-2E8B57?style=for-the-badge" alt="Binary File I/O" />
   <img src="https://img.shields.io/badge/Structure-Modified%20B--Tree%20(Order%205)-6A5ACD?style=for-the-badge" alt="Modified B-Tree" />
-  <img src="https://img.shields.io/badge/Status-P1%20Implemented%20%7C%20P2--P6%20Planned-D97706?style=for-the-badge" alt="Project Status" />
+  <img src="https://img.shields.io/badge/Status-Implemented%20(no%20deletion)-2E8B57?style=for-the-badge" alt="Project Status" />
 </p>
 
 </div>
@@ -51,7 +51,7 @@ The index separates **index navigation** from **data storage**:
 - **Leaf nodes** store record keys paired with **byte offsets** pointing to fixed-length records in an external data file.
 - **Node 0** acts as a dedicated free-node list header, while **Node 1** serves as the permanent root location.
 
-> **Repository Implementation Status:** Module **P1 (File Creation & Initialization)** and its binary verification suite are currently implemented and verified. Remaining modules specified in [Assignment 2.pdf](./Assignment%202.pdf) (insertion, search, splitting, redistribution, deletion, and index display) are documented below as the target system design.
+> **Implementation status:** creation, insertion (with redistribution and splitting), search and display are implemented. Deletion is not implemented.
 
 ---
 
@@ -60,12 +60,12 @@ The index separates **index navigation** from **data storage**:
 | Feature | Scope | Status | Description |
 |---|---|---|---|
 | **Binary Index Creation (`CreateIndexFile`)** | P1 | **Implemented** | Allocates `numberOfRecords` fixed-size 11-integer nodes in binary mode and links all free nodes starting from Node 0. |
-| **Free-Node Linked List Management** | P1 / Core | **Implemented (Init)** | Node 0 tracks the head of available empty nodes; each unused node chains to the next via its second integer (`-1` terminates). |
-| **Sorted Record Insertion (`InsertNewRecordAtIndex`)** | Planned | **Planned** | Inserts `(Key, ByteOffset)` pairs while maintaining sorted key order and returning the inserted node index (or `-1` if full). |
-| **Node Splitting & Key Redistribution** | Planned | **Planned** | Handles full-node overflow by redistributing keys with siblings or allocating free nodes from Node 0 and splitting. |
-| **Record Search (`SearchARecord`)** | Planned | **Planned** | Traverses the on-disk Modified B-Tree to return the data-file byte offset for a `RecordID` (or `-1` if absent). |
-| **Index Inspection (`DisplayIndexFileContent`)** | Planned | **Planned** | Reads the binary index file and prints each 11-integer node on its own line for debugging and grading. |
-| **Record Deletion** | Planned | **Planned** | Removes keys from the index while maintaining tree structure and returning freed nodes to the Node 0 free list. |
+| **Free-Node Linked List Management** | Core | **Implemented** | Node 0 tracks the head of available empty nodes; each unused node chains to the next via its second integer (`-1` terminates). |
+| **Sorted Record Insertion (`InsertNewRecordAtIndex`)** | Core | **Implemented** | Inserts `(Key, ByteOffset)` pairs while maintaining sorted key order and returning the inserted node index (or `-1` if full). |
+| **Node Splitting & Key Redistribution** | Core | **Implemented** | Handles full-node overflow by redistributing keys with siblings or allocating free nodes from Node 0 and splitting. |
+| **Record Search (`SearchARecord`)** | Core | **Implemented** | Traverses the on-disk Modified B-Tree to return the data-file byte offset for a `RecordID` (or `-1` if absent). |
+| **Index Inspection (`DisplayIndexFileContent`)** | Core | **Implemented** | Reads the binary index file and prints each 11-integer node on its own line for debugging and grading. |
+| **Record Deletion** | — | **Not implemented** | Removes keys from the index while maintaining tree structure and returning freed nodes to the Node 0 free list. |
 
 ---
 
@@ -90,13 +90,13 @@ flowchart TD
 
     subgraph Ops["Index Operations"]
         Create["CreateIndexFile (Implemented)"]
-        Insert["InsertNewRecordAtIndex (Planned)"]
-        Search["SearchARecord (Planned)"]
-        Display["DisplayIndexFileContent (Planned)"]
+        Insert["InsertNewRecordAtIndex"]
+        Search["SearchARecord"]
+        Display["DisplayIndexFileContent"]
     end
 
     Create --> FreeMgr["Free Node List Manager (Node 0 Header)"]
-    Insert --> TreeEngine["Modified B-Tree Index Engine (Planned)"]
+    Insert --> TreeEngine["Modified B-Tree Index Engine"]
     Search --> TreeEngine
     Display --> IndexFile
 
@@ -191,7 +191,7 @@ Node 9: -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 
 ## 7. How It Works
 
-### A. File Creation & Initialization (Implemented — P1)
+### A. File Creation & Initialization
 
 `CreateIndexFile(filename, numberOfRecords)` in [BTreeIndex.cpp](./BTreeIndex.cpp):
 1. Validates that `filename` is non-empty and `numberOfRecords > 0`.
@@ -199,7 +199,7 @@ Node 9: -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 3. Loops `i` from `0` to `numberOfRecords - 1`, constructing each `Node` with `status = -1`, all entries set to `-1`, and `entries[0].key = (i < numberOfRecords - 1) ? (i + 1) : -1`.
 4. Writes each `Node` sequentially (`sizeof(Node)` bytes) and checks stream health before closing the file.
 
-### B. Insertion Workflow (Intended Assignment Workflow — Planned, Not Yet Implemented)
+### B. Insertion Workflow
 
 Per [Assignment 2.pdf](./Assignment%202.pdf), `InsertNewRecordAtIndex(filename, Key, ByteOffset)` follows this intended workflow (keeping an in-memory array of visited node indices for upward parent updates):
 
@@ -221,7 +221,7 @@ flowchart TD
     SplitNode --> ParentUpdate["Promote separator keys to parent (if Root splits, Node 1 becomes Non-Leaf pointing to 2 new children)"]
 ```
 
-### C. Search & Display Workflows (Intended Assignment Workflow — Planned, Not Yet Implemented)
+### C. Search & Display Workflows
 - **Search (`SearchARecord`):** Starts at Node 1; in non-leaf nodes (`status == 1`), follows the first child whose separator key is `>= RecordID` (or returns `-1` if `RecordID` exceeds all separator keys); in leaf nodes (`status == 0`), scans the up to 5 keys and returns the matching **data-file byte offset** or `-1`.
 - **Display (`DisplayIndexFileContent`):** Sequentially reads every 11-integer `Node` from disk and prints one node per line.
 
@@ -229,38 +229,27 @@ flowchart TD
 
 ## 8. Project Structure
 
-```text
-modified-b-tree-file-indexing/
-├── Assignment 2.pdf    # Official assignment specification and step-by-step examples
-├── BTreeIndex.h        # Shared Node/NodeEntry definitions, constants, and CreateIndexFile declaration
-├── BTreeIndex.cpp      # P1 implementation: CreateIndexFile()
-├── test_p1.cpp         # Verification suite for P1 binary file initialization and edge cases
-└── README.md           # Project documentation
-```
+| File | Contents |
+|---|---|
+| `BTreeIndex.h` / `BTreeIndex.cpp` | Node definitions, `CreateIndexFile` |
+| `Search.cpp` | `SearchARecord` |
+| `Insert.cpp` | `InsertNewRecordAtIndex` and node I/O helpers |
+| `Split.h` / `Split.cpp` | Node splitting and root updates |
+| `Redistribute.h` / `Redistribute.cpp` | Sibling redistribution and free-node management |
+| `Display.cpp` | `DisplayIndexFileContent` |
+| `main.cpp` | Menu program |
+| `test_*.cpp`, `Test_*.cpp`, `testSplit.cpp` | Module and integration tests |
 
 ---
 
 ## 9. Installation & Running Instructions
 
-### Prerequisites
-- A C++17-compatible compiler such as `g++` (tested with MinGW-w64 GCC).
+Requires a C++17 compiler.
 
-### Clone & Build P1 Tests
 ```bash
-git clone https://github.com/SaraElbably-2024/modified-b-tree-file-indexing.git
-cd modified-b-tree-file-indexing
-g++ -Wall -Wextra -std=c++17 BTreeIndex.cpp test_p1.cpp -o test_p1
+g++ -std=c++17 -Wall -Wextra main.cpp BTreeIndex.cpp Search.cpp Insert.cpp Split.cpp Redistribute.cpp Display.cpp -o btree
+g++ -std=c++17 -Wall -Wextra test_integration.cpp BTreeIndex.cpp Search.cpp Insert.cpp Split.cpp Redistribute.cpp Display.cpp -o test_integration
 ```
-
-### Run Verification Suite
-- **Windows (PowerShell / CMD):**
-  ```powershell
-  .\test_p1.exe
-  ```
-- **Linux / macOS:**
-  ```bash
-  ./test_p1
-  ```
 
 ---
 
@@ -278,8 +267,7 @@ int main() {
 }
 ```
 
-### Planned Team APIs (Defined in [Assignment 2.pdf](./Assignment%202.pdf))
-The assignment specifies the following additional operations to be integrated with `BTreeIndex.h` / `BTreeIndex.cpp`:
+### API
 ```cpp
 int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset);
 void DisplayIndexFileContent(string filename);
@@ -290,6 +278,8 @@ int SearchARecord(string filename, int RecordID);
 ---
 
 ## 11. Testing
+
+`test_integration.cpp` replays all the insertions in the assignment and compares the file with each PDF table (using 96 where the PDF shows 196 for key 30).
 
 [test_p1.cpp](./test_p1.cpp) validates P1 by creating binary index files, reopening them in raw `ios::binary` mode, verifying exact byte sizes, and comparing every stored integer against [Assignment 2.pdf](./Assignment%202.pdf).
 
@@ -347,12 +337,14 @@ All P1 tests PASSED.
 
 This project is structured as a collaborative **6-student** team assignment (`4 to 6 students` per [Assignment 2.pdf](./Assignment%202.pdf)):
 
-| Part | Responsibility | Status |
-|---|---|---|
-| **P1** | Binary Index File Creation, Node Struct & Free-Node List Initialization (`CreateIndexFile`) | **Implemented** ([BTreeIndex.h](./BTreeIndex.h), [BTreeIndex.cpp](./BTreeIndex.cpp), [test_p1.cpp](./test_p1.cpp)) |
-| **P2–P6** | Insertion (`InsertNewRecordAtIndex`), Node Splitting, Sibling Redistribution, Searching (`SearchARecord`), Deletion, and Display (`DisplayIndexFileContent`) | **Pending Team Integration** |
-
-*(Individual student names and exact P2–P6 task splits are not listed here because they are not defined in the repository files.)*
+| Part | Responsibility |
+|---|---|
+| **P1** | File creation and initialization |
+| **P2** | Search |
+| **P3** | Basic insertion |
+| **P4** | Node splitting and root updates |
+| **P5** | Redistribution and free-node management |
+| **P6** | Display, integration and testing |
 
 ---
 
