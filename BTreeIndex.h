@@ -2,6 +2,7 @@
 #define BTREE_INDEX_H
 
 #include <string>
+using namespace std;
 
 // Number of (Key, Offset/ChildPointer) pairs stored in each node
 const int MAX_KEYS_PER_NODE = 5;
@@ -38,9 +39,10 @@ static_assert(sizeof(Node) == INTS_PER_NODE * sizeof(int),
 // Creates a binary index file with `numberOfRecords` fixed-size empty nodes.
 // Node 0 acts as the free-node list header pointing to Node 1,
 // Node 1..N-2 point to the next empty node, and Node N-1 points to -1.
-void CreateIndexFile(std::string filename, int numberOfRecords);
+void CreateIndexFile(string filename, int numberOfRecords);
 
-int SearchARecord(std::string filename, int RecordID);
-int InsertNewRecordAtIndex(std::string filename, int Key, int ByteOffset);
+int SearchARecord(string filename, int RecordID);
+int InsertNewRecordAtIndex(string filename, int Key, int ByteOffset);
+void DisplayIndexFileContent(string filename);
 
 #endif // BTREE_INDEX_H
