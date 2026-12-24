@@ -2,7 +2,6 @@
 
 using namespace std;
 
-// Builds a blank node with the given status and all 5 entries set to -1.
 static Node makeBlankNode(int status) {
     Node node;
     node.status = status;
@@ -13,8 +12,7 @@ static Node makeBlankNode(int status) {
     return node;
 }
 
-// Counts how many free nodes are needed before modifying the file,
-// so a lack of space fails cleanly without leaving partial splits on disk.
+// Check free space before writing any split nodes.
 static int countFreeNodesNeeded(fstream& file, int leafIndex, const vector<int>& path) {
     if (leafIndex == 1) {
         return 2; // Splitting root Node 1 allocates 2 new children
@@ -34,9 +32,8 @@ static int countFreeNodesNeeded(fstream& file, int leafIndex, const vector<int>&
     return needed;
 }
 
-// Splits 6 sorted entries into two 3-entry nodes (first 3 left, last 3 right).
-// If nodeIndex == 1 (root), allocates 2 new children and keeps Node 1 as root.
-// Otherwise keeps the left half in nodeIndex and allocates 1 new right node.
+// Split six entries into two groups of three.
+// Keep node 1 as root; reuse the original node for non-root splits.
 static bool splitSixEntries(fstream& file, int nodeIndex, int status,
                             const NodeEntry all[MAX_KEYS_PER_NODE + 1],
                             int& outLeftIdx, int& outRightIdx) {
@@ -145,7 +142,7 @@ int splitAndInsert(fstream& file, int leafIndex, int key, int byteOffset,
             return -1;
         }
 
-        // Case 1: Parent has space -> update left child's max key and insert right child
+        // Update the left child max and add the right child.
         if (count < MAX_KEYS_PER_NODE) {
             parent.entries[childPos].key = leftMax;
             for (int i = count; i > childPos + 1; i--) {
@@ -156,7 +153,7 @@ int splitAndInsert(fstream& file, int leafIndex, int key, int byteOffset,
                 return -1;
             }
 
-            // If this parent's maximum key grew, propagate it to remaining ancestors
+            // Pass the new maximum up to the ancestors.
             int newParentMax = parent.entries[count].key;
             for (int up = level - 1; up >= 0; up--) {
                 Node ancestor;
@@ -174,7 +171,7 @@ int splitAndInsert(fstream& file, int leafIndex, int key, int byteOffset,
             return insertedLeafIndex;
         }
 
-        // Case 2: Parent is full -> build 6 sorted entries and split the parent too
+        // Split the parent if it is full.
         NodeEntry parentAll[MAX_KEYS_PER_NODE + 1];
         for (int i = 0; i <= childPos; i++) {
             parentAll[i] = parent.entries[i];

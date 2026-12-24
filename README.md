@@ -65,7 +65,7 @@ The index separates **index navigation** from **data storage**:
 | **Node Splitting & Key Redistribution** | Core | **Implemented** | Handles full-node overflow by redistributing keys with siblings or allocating free nodes from Node 0 and splitting. |
 | **Record Search (`SearchARecord`)** | Core | **Implemented** | Traverses the on-disk Modified B-Tree to return the data-file byte offset for a `RecordID` (or `-1` if absent). |
 | **Index Inspection (`DisplayIndexFileContent`)** | Core | **Implemented** | Reads the binary index file and prints each 11-integer node on its own line for debugging and grading. |
-| **Record Deletion** | — | **Not implemented** | Removes keys from the index while maintaining tree structure and returning freed nodes to the Node 0 free list. |
+
 
 ---
 

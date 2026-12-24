@@ -5,20 +5,20 @@
 #include <fstream>
 #include <vector>
 
+using namespace std;
+
 // Shared low-level helpers defined in Insert.cpp
-bool readNode(std::fstream& file, int nodeIndex, Node& node);
-bool writeNode(std::fstream& file, int nodeIndex, const Node& node);
+bool readNode(fstream& file, int nodeIndex, Node& node);
+bool writeNode(fstream& file, int nodeIndex, const Node& node);
 int countEntries(const Node& node);
 
-// Free-node list interface (uses Node 0's linked list created by Member 1;
-// Member 5 can later plug into or replace these if needed)
-bool hasEnoughFreeNodes(std::fstream& file, int needed);
-int allocateFreeNode(std::fstream& file);
+// Free list helpers
+bool hasEnoughFreeNodes(fstream& file, int needed);
+int allocateFreeNode(fstream& file);
 
-// Handles inserting (key, byteOffset) into a full leaf node by splitting
-// the leaf and propagating splits up to ancestors / root Node 1 as needed.
-// Returns the leaf node index where (key, byteOffset) was stored, or -1 on failure.
-int splitAndInsert(std::fstream& file, int leafIndex, int key, int byteOffset,
-                   const std::vector<int>& path);
+// Split a full leaf and propagate splits up the tree if needed.
+// Return the inserted record's leaf index, or -1 on failure.
+int splitAndInsert(fstream& file, int leafIndex, int key, int byteOffset,
+                   const vector<int>& path);
 
 #endif // SPLIT_H
